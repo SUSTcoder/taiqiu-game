@@ -4,13 +4,23 @@
 
 **[下载 Windows 64 位安装包](https://github.com/SUSTcoder/taiqiu-game/releases/latest/download/SnookerPool-0.1.1-win-x64-Setup.exe)** · [查看版本说明](https://github.com/SUSTcoder/taiqiu-game/releases/latest)
 
+![斯诺克与台球中文版封面](docs/images/cover.jpg)
+
 ## 开始游戏
 
 在 Windows 10 或 11 上运行安装包，按中文向导完成安装。单机模式可以离线游玩，无需安装 Node.js。若电脑缺少 Microsoft Edge WebView2，向导会提示联网安装运行时。
 
 - **打一场比赛**。选择「进入俱乐部 → 开始」，设置球种和对手，再点「开始比赛」。
-- **练习第一杆**。选择「练习 → 美式八球 → 开场击球」，先试瞄准和力度，再调整白球击点。
+- **练习第一杆**。选择「练习 → 8-Ball Pool → 开场击球」，先试瞄准和力度，再调整白球击点。
 - **挑战个人纪录**。「口袋挑战」共三杆，每个指定袋口有两次机会，首次进球得两分。
+
+## 游戏实景
+
+| 俱乐部主菜单 | 口袋挑战 · 瞄准指定角袋 |
+| :---: | :---: |
+| [![中文主菜单与比赛模式](docs/images/clubhouse.jpg)](docs/images/clubhouse.jpg) | [![转播视角下的角袋挑战](docs/images/challenge-broadcast.jpg)](docs/images/challenge-broadcast.jpg) |
+| **美式八球 · 球员视角** | **斯诺克 · 俯视全台** |
+| [![子午线体育馆的八球开球瞄准线](docs/images/pool-player.jpg)](docs/images/pool-player.jpg) | [![铸造大厅的斯诺克开球布局](docs/images/snooker-overhead.jpg)](docs/images/snooker-overhead.jpg) |
 
 ## 鼠标操作
 
