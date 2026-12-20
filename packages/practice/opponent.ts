@@ -154,6 +154,7 @@ export function chooseComputerRuling(m:Match,balls:Ball[],difficulty:Difficulty)
   if(pots.length&&pots[0].quality>=threshold)return 'TAKE_TABLE'
   if(offered('RERACK_SELF_BREAK'))return 'RERACK_SELF_BREAK'
   if(offered('BALL_IN_HAND_KITCHEN'))return 'BALL_IN_HAND_KITCHEN'
+  if(offered('REPLACE_AND_REPLAY')&&m.replacement&&!m.inHand&&!m.freeBall)return 'REPLACE_AND_REPLAY'
   if(offered('OPPONENT_PLAYS_LEFT')&&!m.inHand&&!m.freeBall)return 'OPPONENT_PLAYS_LEFT'
   return 'TAKE_TABLE'
 }

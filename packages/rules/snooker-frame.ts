@@ -41,6 +41,16 @@ export function claimFrame(m: Match): Match {
  * a foul on the black and a tie before the next player can come to the table. */
 export function adjudicateStroke(m: Match, trace: ShotTrace, declaration: Declaration = {}): Match {
   const next = adjudicate(m,trace,declaration)
+  // Offer a replay in playable frames without turning every foul into a referee miss.
+  // A deciding black and a re-spotted black have their own end-of-frame decisions.
+  if (m.sport === 'snooker' && next.foul && !next.winner && next.pending.includes('TAKE_TABLE')
+      && !next.replacement && !next.pending.includes('BALL_IN_HAND_PLAYING_SURFACE')) {
+    next.replacement = {
+      state: { ...m, replacement:undefined, restoreLayout:undefined },
+      balls: trace.initial.map(ball => ({ ...ball })),
+    }
+    next.pending.splice(1, 0, 'REPLACE_AND_REPLAY')
+  }
   const nonStriker = otherSide(next.side)
   if (onlyBlack(next) && next.score[nonStriker] - next.score[next.side] > 7)
     return { ...next, winner:nonStriker, reasons:[...next.reasons,'FRAME_AWARDED_ON_BLACK'] }

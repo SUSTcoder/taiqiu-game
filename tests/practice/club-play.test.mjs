@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {loadBilliards} from '../../packages/physics/solve.ts'
 import {adjudicate,checkStroke,clubMatch,clubNextFrame,clubDecision} from '../../packages/rules/club.ts'
 import {createPlayingMatch,canClaimFrame,claimFrame,adjudicateStroke} from '../../packages/rules/snooker-frame.ts'
-import {poolTargets,canPlace,snookeredFrom} from '../../packages/rules/index.ts'
+import {decideMatch,poolTargets,canPlace,snookeredFrom} from '../../packages/rules/index.ts'
 import {chooseComputerRuling,planComputer,computerPlacement} from '../../packages/practice/opponent.ts'
 import {addressedColour} from '../../packages/practice/nomination.ts'
 import {matchComment,practiceComment} from '../../packages/audio/commentary.ts'
@@ -137,11 +137,39 @@ test('an open scoring ball and a tied-up rack receive different rulings at every
   assert.equal(chooseComputerRuling(scratch,board.map(b=>({...b,pocketed:b.id===0})),'league'),'BALL_IN_HAND_KITCHEN')
 })
 
+test('a live snooker foul lets the incoming player accept the leave or restore every ball with penalties intact',async()=>{
+  const m={...clubMatch('snooker',true),isBreak:false,inHand:null,score:{A:12,B:6},breakPoints:12}
+  const layout=balls([0,-.29,0],[19,.30,0],[1,-.4,.5],[21,.1,-.57])
+  const played=await solve({sport:'snooker',balls:layout,shot})
+  const foul=adjudicateStroke(m,played)
+  assert.equal(foul.active,'B1')
+  assert.equal(foul.penaltyPoints,5)
+  assert.notDeepEqual(played.initial,played.settled)
+  assert.throws(()=>decideMatch(foul,'REPLACE_AND_REPLAY','A1'),/INVALID_DECISION/)
+  const take=clubDecision(foul,'TAKE_TABLE')
+  assert.equal(take.active,'B1')
+  assert.equal(take.restoreLayout,undefined)
+  assert.equal(take.replacement,undefined)
+  const replay=clubDecision(foul,'REPLACE_AND_REPLAY')
+  assert.equal(replay.active,'A1')
+  assert.deepEqual(replay.restoreLayout,played.initial)
+  assert.deepEqual(replay.score,{A:12,B:11})
+  assert.equal(replay.breakPoints,0)
+  assert.deepEqual(replay.respots,[])
+  assert.equal(replay.replacement,undefined)
+  const again=clubDecision(adjudicateStroke(replay,played),'REPLACE_AND_REPLAY')
+  assert.deepEqual(again.score,{A:12,B:16})
+  assert.deepEqual(again.restoreLayout,played.initial)
+})
+
 test('the computer can return a difficult snooker leave, take a real scoring chance, or reserve the awarded free ball',()=>{
   const m={...state('snooker'),pending:['TAKE_TABLE','OPPONENT_PLAYS_LEFT'],offender:'A1',side:'B',active:'B1'}
   const hard=balls([0,-.5,-1.22],[1,.65,1.4],[18,-.44,-1.12],[21,.2,.3])
   const easy=balls([0,-.28,0],[1,.3,0],[18,-.44,-1.12],[21,.2,.3])
   assert.equal(chooseComputerRuling(m,hard,'league'),'OPPONENT_PLAYS_LEFT')
+  const choices={...m,pending:[...m.pending,'REPLACE_AND_REPLAY'],replacement:{state:state('snooker'),balls:easy}}
+  assert.equal(chooseComputerRuling(choices,hard,'league'),'REPLACE_AND_REPLAY')
+  assert.equal(chooseComputerRuling(choices,easy,'league'),'TAKE_TABLE')
   const back=clubDecision(m,chooseComputerRuling(m,hard,'league'))
   assert.equal(back.active,'A1')
   assert.equal(chooseComputerRuling(m,easy,'league'),'TAKE_TABLE')

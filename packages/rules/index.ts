@@ -96,7 +96,8 @@ export function decideMatch(s: Match, choice: Choice, actor: Seat=s.active, revi
   if(choice==='REPLACE_AND_REPLAY') {
     if(!s.replacement) throw new Error('MISSING_REPLACEMENT');
     return {...s.replacement.state, score:{...s.score}, revision:n.revision, reasons:[choice], restoreLayout:s.replacement.balls.map(b=>({...b})),
-      pending:[], foul:false, breakPoints:0, freeBall:false, missCount:s.missCount, warning:s.warning, replacement:undefined};
+      pending:[], foul:false, penaltyPoints:0, miss:false, offender:undefined, respots:[], resetLayout:false,
+      breakPoints:0, freeBall:false, missCount:s.missCount, warning:s.warning, replacement:undefined};
   }
   if (choice==='RERACK_SELF_BREAK'||choice==='RERACK_OPPONENT_BREAK') {
     const side=choice==='RERACK_SELF_BREAK'?s.side:otherSide(s.side);
