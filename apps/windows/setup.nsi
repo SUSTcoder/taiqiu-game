@@ -3,11 +3,13 @@ RequestExecutionLevel user
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "WinVer.nsh"
+!include "FileFunc.nsh"
 !define TITLE "斯诺克与台球"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\SnookerPool"
 Name "${TITLE}"
 OutFile "${SETUP}"
 InstallDir "$EXEDIR\SnookerPool"
+AllowRootDirInstall true
 AllowSkipFiles off
 SetCompressor /SOLID lzma
 SetCompressorDictSize 16
@@ -27,6 +29,7 @@ VIAddVersionKey "LegalCopyright" "详见安装目录中的许可文件"
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "创建桌面快捷方式"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION DesktopIcon
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckDestination
+!define MUI_DIRECTORYPAGE_TEXT_TOP "选择游戏安装目录。直接输入 E:\ 等盘符时，游戏会安装在该盘的 SnookerPool 文件夹中。"
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -48,6 +51,12 @@ Function DesktopIcon
 FunctionEnd
 
 Function CheckDestination
+  ${GetRoot} "$INSTDIR" $0
+  StrCmp $0 "" denied
+  ${If} $INSTDIR == "$0\"
+  ${OrIf} $INSTDIR == "$0"
+    StrCpy $INSTDIR "$0\SnookerPool"
+  ${EndIf}
   ClearErrors
   CreateDirectory "$INSTDIR"
   IfErrors denied
@@ -61,7 +70,7 @@ Function CheckDestination
     MessageBox MB_OK|MB_ICONEXCLAMATION "无法更新 $1。请先退出游戏，再重试或选择其他空文件夹。" /SD IDOK
     Goto stop
   denied:
-    MessageBox MB_OK|MB_ICONEXCLAMATION "无法写入 $INSTDIR。请选择其他可写的文件夹。" /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Windows 拒绝写入 $INSTDIR。请检查磁盘空间和目录权限。如果从受限目录运行，请将安装包复制到目标盘的普通文件夹后再打开，或完整解压免安装版。" /SD IDOK
   stop:
     IfSilent 0 +2
     SetErrorLevel 2
@@ -69,7 +78,6 @@ Function CheckDestination
 FunctionEnd
 
 Section "游戏"
-  IfSilent 0 +2
   Call CheckDestination
   ReadRegStr $0 HKLM "SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
   ${If} $0 == ""

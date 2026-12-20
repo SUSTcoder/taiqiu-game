@@ -2,7 +2,7 @@
 
 一款支持斯诺克和美式八球的中文 3D 台球游戏。可以和电脑打一局，与朋友在同一台电脑上轮流出杆，也可以在练习台上反复推敲同一杆的力度和走位。
 
-**[下载 Windows 64 位安装包](https://github.com/SUSTcoder/taiqiu-game/releases/latest/download/SnookerPool-0.1.2-win-x64-Setup.exe)** · [免安装 ZIP](https://github.com/SUSTcoder/taiqiu-game/releases/latest/download/SnookerPool-0.1.2-win-x64-Portable.zip) · [查看版本说明](https://github.com/SUSTcoder/taiqiu-game/releases/latest)
+**[下载 Windows 64 位安装包](https://github.com/SUSTcoder/taiqiu-game/releases/latest/download/SnookerPool-0.1.3-win-x64-Setup.exe)** · [免安装 ZIP](https://github.com/SUSTcoder/taiqiu-game/releases/latest/download/SnookerPool-0.1.3-win-x64-Portable.zip) · [查看版本说明](https://github.com/SUSTcoder/taiqiu-game/releases/latest)
 
 ![斯诺克与台球中文版封面](docs/images/cover.jpg)
 
@@ -59,7 +59,7 @@ pnpm dev
 | `pnpm test:rules` | 检查两种球局的判罚和计分 |
 | `pnpm test:physics` | 检查击球、碰撞和球路模拟 |
 
-Windows 版默认安装到安装包旁的 SnookerPool 文件夹。请先退出旧版游戏，选择可写目录。免安装版请完整解压再启动。可直接运行目录内的 `SnookerPool.exe` 启动，或运行 `Uninstall.exe` 卸载。个人设置和进度保存在 `%LOCALAPPDATA%\SnookerPool\Profile`，无法写入时会尝试使用游戏目录下的 PlayerData，卸载时保留。详见 [Windows 构建说明](apps/windows/README.md)。
+Windows 版默认安装到安装包旁的 SnookerPool 文件夹。请先退出旧版游戏。安装时可输入 E:\ 自动安装到 E:\SnookerPool，也可以直接填写其他可写路径。若 Windows 拒绝跨目录写入，请将安装包复制到目标盘的普通文件夹后再运行。免安装版请完整解压再启动。可直接运行目录内的 `SnookerPool.exe` 启动，或运行 `Uninstall.exe` 卸载。个人设置和进度保存在 `%LOCALAPPDATA%\SnookerPool\Profile`，无法写入时会尝试使用游戏目录下的 PlayerData，卸载时保留。详见 [Windows 构建说明](apps/windows/README.md)。
 
 联机对战需要单独部署[比赛服务器](apps/server/README.md)并配置 PostgreSQL。手机球杆和电视投屏也需要[配套服务](docs/PHONE_CUE.md)。Windows 安装包未内置这些服务。
 
@@ -77,4 +77,4 @@ Windows 版默认安装到安装包旁的 SnookerPool 文件夹。请先退出�
 
 本项目基于 Dijedon Tahiri 的 Rookie Pool 制作，保留原项目的 [MIT 许可证](LICENSE)。字体、音频、模型、纹理及第三方依赖的许可信息见[素材说明](docs/ASSETS.md)和[第三方声明](apps/web/public/NOTICE.txt)。
 
-v0.1.2 的安装包和游戏程序使用自签名证书 SnookerPool Local Build。Windows 仍可能提示未知发布者或 SmartScreen 警告。
+v0.1.3 的安装包和游戏程序使用自签名证书 SnookerPool Local Build。Windows 仍可能提示未知发布者或 SmartScreen 警告。
