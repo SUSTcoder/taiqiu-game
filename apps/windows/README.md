@@ -10,3 +10,7 @@
 - `%LOCALAPPDATA%\SnookerPool\Profile` 存放玩家设置和本地进度，卸载时保留。
 
 安装程序按当前用户安装。已安装 WebView2 时可以离线安装和单机游玩。联机对战需要单独的比赛服务器。手机球杆和电视投屏依赖配套服务，当前桌面包未内置这些服务。
+
+### 可选的 Windows 签名
+
+设置环境变量 SNOOKER_SIGN_SHA1 为当前用户个人证书库中的代码签名证书指纹，SIGNTOOL_PATH 为 Windows SDK 中 signtool.exe 的路径。可用 SNOOKER_TIMESTAMP_URL 指定 RFC 3161 时间戳服务。构建时先签游戏程序，再签安装包，使用 SHA-256。未指定指纹时构建无签名版本。请勿将私钥提交到仓库。

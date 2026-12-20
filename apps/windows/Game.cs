@@ -46,7 +46,7 @@ internal sealed class Game : Form
                 throw new FileNotFoundException("缺少游戏文件，请重新安装。");
             string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "SnookerPool", "Profile");
-            var env = await CoreWebView2Environment.CreateAsync(null, data);
+            var env = await OpenProfile(data);
             await view.EnsureCoreWebView2Async(env);
             var web = view.CoreWebView2;
             web.SetVirtualHostNameToFolderMapping(Host, folder, CoreWebView2HostResourceAccessKind.Deny);
@@ -81,6 +81,23 @@ internal sealed class Game : Form
         {
             Fail(error.Message);
         }
+    }
+
+    static async System.Threading.Tasks.Task<CoreWebView2Environment> OpenProfile(string data)
+    {
+        try
+        {
+            Directory.CreateDirectory(data);
+            using (File.Create(Path.Combine(data, Path.GetRandomFileName()), 4096, FileOptions.DeleteOnClose)) {}
+            return await CoreWebView2Environment.CreateAsync(null, data);
+        }
+        catch (Exception ex)
+        {
+            if (!(ex is UnauthorizedAccessException || ex is IOException || ex.HResult == unchecked((int)0x80070005))) throw;
+        }
+        string local = Path.Combine(Application.StartupPath, "PlayerData");
+        Directory.CreateDirectory(local);
+        return await CoreWebView2Environment.CreateAsync(null, local);
     }
 
     void Fail(string message)

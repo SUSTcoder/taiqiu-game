@@ -7,8 +7,8 @@ RequestExecutionLevel user
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\SnookerPool"
 Name "${TITLE}"
 OutFile "${SETUP}"
-InstallDir "$LOCALAPPDATA\Programs\SnookerPool"
-InstallDirRegKey HKCU "${UNKEY}" "InstallLocation"
+InstallDir "$EXEDIR\SnookerPool"
+AllowSkipFiles off
 SetCompressor /SOLID lzma
 SetCompressorDictSize 16
 BrandingText "${TITLE}   ·   ${VERSION}"
@@ -26,6 +26,7 @@ VIAddVersionKey "LegalCopyright" "详见安装目录中的许可文件"
 !define MUI_FINISHPAGE_SHOWREADME "desktop"
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "创建桌面快捷方式"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION DesktopIcon
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckDestination
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -46,7 +47,30 @@ Function DesktopIcon
   CreateShortcut "$DESKTOP\${TITLE}.lnk" "$INSTDIR\SnookerPool.exe"
 FunctionEnd
 
+Function CheckDestination
+  ClearErrors
+  CreateDirectory "$INSTDIR"
+  IfErrors denied
+  GetTempFileName $0 "$INSTDIR"
+  IfErrors denied
+  Delete "$0"
+  IfErrors denied
+  !include "check.nsh"
+  Return
+  locked:
+    MessageBox MB_OK|MB_ICONEXCLAMATION "无法更新 $1。请先退出游戏，再重试或选择其他空文件夹。" /SD IDOK
+    Goto stop
+  denied:
+    MessageBox MB_OK|MB_ICONEXCLAMATION "无法写入 $INSTDIR。请选择其他可写的文件夹。" /SD IDOK
+  stop:
+    IfSilent 0 +2
+    SetErrorLevel 2
+    Abort
+FunctionEnd
+
 Section "游戏"
+  IfSilent 0 +2
+  Call CheckDestination
   ReadRegStr $0 HKLM "SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
   ${If} $0 == ""
     ReadRegStr $0 HKCU "SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"

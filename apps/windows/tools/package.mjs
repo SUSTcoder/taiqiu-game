@@ -16,6 +16,15 @@ const sha = data => createHash('sha256').update(data).digest('hex')
 const run = (cmd,args) => execFileSync(cmd,args,{stdio:'inherit',windowsHide:true})
 mkdirSync(path.join(dist,'tools'),{recursive:true})
 process.chdir(dist)
+function sign(file) {
+  const identity = process.env.SNOOKER_SIGN_SHA1
+  if (!identity) return
+  if (!/^[a-f0-9]{40}$/i.test(identity)) throw Error('Invalid certificate thumbprint')
+  const args = ['sign','/sha1',identity,'/fd','SHA256']
+  const timestamp = process.env.SNOOKER_TIMESTAMP_URL
+  if (timestamp) args.push('/tr',timestamp,'/td','SHA256')
+  run(process.env.SIGNTOOL_PATH || 'signtool.exe',[...args,file])
+}
 function get(name,url,hash) {
   const file = path.join('tools',name)
   if(!existsSync(file)) run('curl.exe',['-fsSL','--retry','2',url,'-o',file])
@@ -74,7 +83,17 @@ run(path.join(process.env.WINDIR,'Microsoft.NET/Framework64/v4.0.30319/csc.exe')
   '..\\Game.cs','Version.cs',
 ])
 
+sign('windows-x64\\SnookerPool.exe')
 // Both directions follow the same manifest. Leave save data and unrelated files alone.
+const checks = [...files, 'Uninstall.exe'].flatMap(file => [
+  'StrCpy $1 "'+file+'"',
+  'IfFileExists "$INSTDIR\\$1" 0 +5',
+  'ClearErrors',
+  'FileOpen $3 "$INSTDIR\\$1" a',
+  'IfErrors locked',
+  'FileClose $3',
+])
+writeFileSync('check.nsh','\ufeff'+checks.join('\r\n'))
 const folders = new Set()
 const add = [], remove = []
 let current
@@ -93,4 +112,5 @@ for(const folder of [...folders].sort((a,b)=>b.length-a.length)) remove.push('RM
 writeFileSync('files.nsh','\ufeff'+add.join('\r\n'))
 writeFileSync('remove.nsh','\ufeff'+remove.join('\r\n'))
 run('nsis/makensis.exe',['/V2','/INPUTCHARSET','UTF8','/NOCD','/DVERSION='+version,'/DSETUP='+setup,'../setup.nsi'])
+sign(setup)
 console.log(path.join(dist,setup),sha(readFileSync(setup)))
