@@ -2,7 +2,7 @@
 
 一款支持斯诺克和美式八球的中文 3D 台球游戏。可以和电脑打一局，与朋友在同一台电脑上轮流出杆，也可以在练习台上反复推敲同一杆的力度和走位。
 
-**[下载 Windows 64 位安装包](https://github.com/SUSTcoder/taiqiu-game/releases/latest/download/SnookerPool-0.1.4-win-x64-Setup.exe)** · [免安装 ZIP](https://github.com/SUSTcoder/taiqiu-game/releases/latest/download/SnookerPool-0.1.4-win-x64-Portable.zip) · [查看版本说明](https://github.com/SUSTcoder/taiqiu-game/releases/latest)
+**[下载 Windows 64 位安装包](https://github.com/SUSTcoder/taiqiu-game/releases/latest/download/SnookerPool-0.1.5-win-x64-Setup.exe)** · [免安装 ZIP](https://github.com/SUSTcoder/taiqiu-game/releases/latest/download/SnookerPool-0.1.5-win-x64-Portable.zip) · [查看版本说明](https://github.com/SUSTcoder/taiqiu-game/releases/latest)
 
 ![斯诺克与台球中文版封面](docs/images/cover.jpg)
 
@@ -23,11 +23,19 @@
 | **美式八球 · 球员视角** | **斯诺克 · 俯视全台** |
 | [![子午线体育馆的八球开球瞄准线](docs/images/pool-player.jpg)](docs/images/pool-player.jpg) | [![铸造大厅的斯诺克开球布局](docs/images/snooker-overhead.jpg)](docs/images/snooker-overhead.jpg) |
 
+## 瞄准辅助
+
+开启瞄准辅助后，白线显示白球路线，半透明的幽灵球标出碰撞时白球的位置。慢慢移动鼠标，观察目标球的金色路线。直达袋口时，路线会变绿，袋口会出现一个小圆环。遇到挡球或库边时，路线在接触处截止。
+
+![斯诺克练习中的幽灵球与绿色进球辅助线](docs/images/aim-guide.jpg)
+
+辅助线只预估首次碰撞后的直线路径，实际进球还取决于力度、旋转等因素。限制辅助的对局仍使用短线或关闭辅助。
+
 ## 鼠标操作
 
 | 操作 | 效果 |
 | --- | --- |
-| 在球员或球杆视角左右移动鼠标 | 按水平位移转动球杆，鼠标停下时瞄准方向保持不变 |
+| 在球员或球杆视角左右移动鼠标 | 快速移动转向，慢移时灵敏度最低降至 14%，停下即锁定当前方向 |
 | 在俯视或转播视角移动鼠标 | 从白球朝鼠标指向的台面位置瞄准 |
 | 在跟杆视角按住 Shift 移动鼠标 | 降低灵敏度，微调角度 |
 | 按住左键，再松开 | 锁定方向并蓄力，松开击球。按住不足 0.2 秒不会出杆 |
@@ -78,4 +86,4 @@ Windows 版默认安装到安装包旁的 SnookerPool 文件夹。请先退出�
 
 本项目基于 Dijedon Tahiri 的 Rookie Pool 制作，保留原项目的 [MIT 许可证](LICENSE)。字体、音频、模型、纹理及第三方依赖的许可信息见[素材说明](docs/ASSETS.md)和[第三方声明](apps/web/public/NOTICE.txt)。
 
-v0.1.4 的安装包和游戏程序使用自签名证书 SnookerPool Local Build。Windows 仍可能提示未知发布者或 SmartScreen 警告。
+v0.1.5 的安装包和游戏程序使用自签名证书 SnookerPool Local Build。Windows 仍可能提示未知发布者或 SmartScreen 警告。

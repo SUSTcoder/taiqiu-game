@@ -1144,7 +1144,7 @@ function PracticeGame({ openPrivate }: { openPrivate: (quick?:boolean,settings?:
               <div className="setting" data-option="guide">
                 <span>
                   <b>Aim guide</b>
-                  <small>Contact marks in drills, short line in a match</small>
+                  <small>Ghost ball and object path. Green indicates a clear pocket line.</small>
                 </span>
                 <button data-cue-command="settings-guide" data-cue-label={'Aim guide · '+(s.guide?'On':'Off')} onClick={() => session.guide()}>{s.guide ? 'Enabled' : 'Off'}</button>
               </div>

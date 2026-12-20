@@ -3,10 +3,12 @@ import { Matrix,Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Viewport } from '@babylonjs/core/Maths/math.viewport';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CreateLines, CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { TABLES,type Ball,type Sport,type PracticeZone } from '../../domain';
 import type { AimState } from './pieces';
-import { contactFor } from './sightline';
+import { contactFor, objectPath } from './sightline';
 import { world } from './geometry';
 import { color } from './materials';
 import { ribbons,type XYZ } from './ribbons';
@@ -16,7 +18,16 @@ export function buildGuide(scene:Scene,requestFrame:()=>void){
   const ink=new StandardMaterial('practice sight strokes',scene);
   ink.disableLighting=true;ink.emissiveColor=Color3.White();ink.diffuseColor=Color3.White();ink.backFaceCulling=false;
   ink.transparencyMode=StandardMaterial.MATERIAL_ALPHABLEND;ink.disableDepthWrite=true;
-  const marks=ribbons(scene,'practice alignment marks',ink,150);
+  const marks=ribbons(scene,'practice alignment marks',ink,200);
+  const glass=new StandardMaterial('ghost ball glass',scene);
+  glass.disableLighting=true;glass.emissiveColor=new Color3(.85,.96,1);
+  glass.alpha=.29;glass.disableDepthWrite=true;
+  const ghost=CreateSphere('aim ghost ball',{diameter:2,segments:24},scene);
+  ghost.material=glass;ghost.isPickable=false;ghost.setEnabled(false);
+  const rim=CreateLines('ghost ball outline',{points:Array.from({length:49},(_,i)=>
+    new Vector3(Math.cos(i*Math.PI/24),Math.sin(i*Math.PI/24),0))},scene);
+  rim.billboardMode=Mesh.BILLBOARDMODE_ALL;rim.isPickable=false;rim.alpha=.94;rim.setEnabled(false);
+  const clear=color('#80ffb3'),white=color('#effaff');
   const warm=[.97,.91,.76] as const,neutral=[.94,.94,.84] as const;
   const z=.00115;
   let target:ReturnType<typeof CreateLines>|null=null;
@@ -66,8 +77,9 @@ export function buildGuide(scene:Scene,requestFrame:()=>void){
   }
   function draw(sport:Sport,balls:readonly Ball[],a:AimState){
     marks.begin();
+    ghost.setEnabled(false);rim.setEnabled(false);
     const cue=balls.find(b=>b.id===0&&!b.pocketed);
-    if(!a.visible||a.guide===false||!cue){marks.finish();return;}
+    if(!a.visible||a.guide===false||a.elevation||!cue){marks.finish();return;}
     const camera=scene.activeCamera;
     if(camera){
       // Scene.getTransformMatrix() can still describe the preceding pass at this point.
@@ -98,8 +110,8 @@ export function buildGuide(scene:Scene,requestFrame:()=>void){
     }
     if(hasContact&&hit.kind!=='pocket'){
       const cx=cue.x+dx*hit.length,cy=cue.y+dy*hit.length,axis=Math.atan2(hit.ny,hit.nx);
-      // Two open, incomplete arcs identify the ghost-ball station. Opponents never receive a private guide.
-      if(hit.length>r*.35)for(const sign of [-1,1]){
+      // Keep the short contact marks for cushion shots and restricted guides.
+      if((!hit.ball||!a.longGuide)&&hit.length>r*.35)for(const sign of [-1,1]){
         for(let i=0;i<10;i++){
           const aa=axis+sign*(.72+1.29*i/10),bb=axis+sign*(.72+1.29*(i+1)/10);
           const alpha=.39+.35*Math.sin(Math.PI*(i+.5)/10);
@@ -114,16 +126,27 @@ export function buildGuide(scene:Scene,requestFrame:()=>void){
         {
           // An equal-mass object ball initially leaves along the common normal.
           // End the prediction at its next occupied ball, actual jaw, or drop.
-          const remaining=balls.filter(ball=>ball.id!==cue.id);
-          const obstacle=contactFor(sport,remaining,b,hit.nx,hit.ny);
-          const end=Math.min(a.longGuide?(sport==='pool'?.59:.66):r*3.25,obstacle.length);
+          const path=objectPath(sport,balls,hit)!;
+          const end=Math.min(a.longGuide?limit:r*3.25,path.length);
+          const pot=a.longGuide&&path.pot;
+          if(a.longGuide&&hit.length>r*.05){
+            ghost.position.set(cx,r,-cy);ghost.scaling.setAll(r);
+            rim.position.copyFrom(ghost.position);rim.scaling.setAll(r);
+            rim.color=pot?clear:white;
+            ghost.setEnabled(true);rim.setEnabled(true);
+          }
           const start=r*1.10;
           if(end>start+.004){
             const along=(d:number):XYZ=>[b.x+hit.nx*d,b.y+hit.ny*d,z+.00025];
             const middle=start+(end-start)*.71;
-            const exitColor=[1,.74,.32] as const;
+            const exitColor=pot?[.30,1,.56] as const:[1,.74,.32] as const;
             segment(along(start),along(middle),.0027,exitColor,.94,.76);
-            segment(along(middle),along(end),.0023,exitColor,.76,.08);
+            segment(along(middle),along(end),.0023,exitColor,.76,a.longGuide?.78:.08);
+            if(pot){
+              const [px,py]=along(end);
+              const ring=(i:number):XYZ=>[px+r*.72*Math.cos(i*Math.PI/16),py+r*.72*Math.sin(i*Math.PI/16),.007];
+              for(let i=0;i<32;i++)segment(ring(i),ring(i+1),.0021,exitColor,.95);
+            }
           }
         }
       }
@@ -139,5 +162,5 @@ export function buildGuide(scene:Scene,requestFrame:()=>void){
     dirty=false;
     draw(lastInput.sport,lastInput.balls,lastInput.aim);
   });
-  return {update,setZone,dispose(){scene.onBeforeRenderObservable.remove(beforeRender);marks.dispose();ink.dispose();target?.dispose();pocketTip?.dispose();}};
+  return {update,setZone,dispose(){scene.onBeforeRenderObservable.remove(beforeRender);marks.dispose();ink.dispose();ghost.dispose();glass.dispose();rim.dispose();target?.dispose();pocketTip?.dispose();}};
 }

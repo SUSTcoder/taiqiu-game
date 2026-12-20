@@ -26,6 +26,18 @@ for (const camera of ['player','cue']) {
   })
 }
 
+test('slow motion gives finer steps, fast sweeps keep full travel and stopping never drifts',()=>{
+  const v=view('player')
+  const move=(px,ms)=>pointerAim(mouse(px),0,v,white,0,false,ms)
+  close(move(1,20),-.0032*.14)
+  close(move(16,8),-.0032*16)
+  close(move(8,20),2*move(4,10))
+  close(move(-8,20),-move(8,20))
+  assert.equal(move(0,200),null)
+  assert.ok(Math.abs(move(8,20))<Math.abs(move(8,6)))
+  close(pointerAim(mouse(1),0,v,white,0,true,20),-.0032*.08)
+})
+
 test('zoom and fine aim scale only the new movement',()=>{
   const v=view('player')
   const turn=pointerAim(mouse(100),0,v,white,0,false)

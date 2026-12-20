@@ -27,16 +27,20 @@ export function useCueGrip(
 ) {
   const active = useRef<Gesture | null>(null)
   const mouseX = useRef<number | null>(null)
+  const mouseTime = useRef(0)
   const live = useRef({ view, enabled, power, setPower, aim, shoot })
   live.current = { view, enabled, power, setPower, aim, shoot }
 
   function track(e: PointerEvent<HTMLCanvasElement>) {
-    if (e.pointerType === 'mouse') mouseX.current = e.clientX
+    if (e.pointerType === 'mouse') {
+      mouseX.current = e.clientX
+      mouseTime.current = e.timeStamp
+    }
   }
 
-  function pointCue(e: PointerEvent<HTMLCanvasElement>, table: TableView, previousX: number | null) {
+  function pointCue(e: PointerEvent<HTMLCanvasElement>, table: TableView, previousX: number | null, elapsedMs?: number) {
     const target = live.current.aim
-    const angle = pointerAim(e, previousX, table, target.white, target.angle(), target.fine)
+    const angle = pointerAim(e, previousX, table, target.white, target.angle(), target.fine, elapsedMs)
     if (angle !== null) target.setAngle(angle)
   }
 
@@ -97,10 +101,11 @@ export function useCueGrip(
     move(e: PointerEvent<HTMLCanvasElement>) {
       const current = live.current
       const previousX = mouseX.current
+      const elapsedMs = e.timeStamp - mouseTime.current
       track(e)
       if (active.current) return active.current.id === e.pointerId
       if (!current.enabled || !current.view || e.pointerType === 'touch' || current.view.cameraMoving()) return false
-      pointCue(e, current.view, previousX)
+      pointCue(e, current.view, previousX, elapsedMs)
       return true
     },
     up(e: PointerEvent<HTMLCanvasElement>) {

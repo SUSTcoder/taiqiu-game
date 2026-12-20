@@ -2,6 +2,14 @@ import { TABLES,type Ball,type Sport } from '../../domain/index.ts';
 
 type Contact={length:number;nx:number;ny:number;kind:'ball'|'cushion'|'pocket';ball?:Ball};
 
+/** Geometric path of the first object ball, before spin, throw or rebounds. */
+export function objectPath(sport:Sport,balls:readonly Ball[],hit:Contact) {
+  const ball=hit.ball;
+  if(!ball)return null;
+  const stop=contactFor(sport,balls.filter(b=>b.id!==0),ball,hit.nx,hit.ny);
+  return {length:stop.length,pot:stop.kind==='pocket'&&Number.isFinite(stop.length)};
+}
+
 /** First swept-ball contact against physical balls, cushion faces, rounded endpoints and drop chords. */
 export function contactFor(sport:Sport,balls:readonly Ball[],cue:Ball,dx:number,dy:number):Contact {
   const table=TABLES[sport],r=table.radius;
