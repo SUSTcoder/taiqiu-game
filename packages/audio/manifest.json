@@ -3,57 +3,57 @@
     {
       "family": "ball_hard",
       "file": "audio/ball_hard.wav",
-      "sha256": "3eeb631ab1d91643e459d7fb9a88d97c234b2010a10d10ecb6781318e8372d65"
+      "sha256": "adda9788ecdfd7b65fe8d4fbf6c94a60c141fac4566255f832e00bb94c74d3cf"
     },
     {
       "family": "ball_light",
       "file": "audio/ball_light.wav",
-      "sha256": "84690f4e2dc5d3ed35214f7c0619c28cefa6d754194d1d1b5fad3c7c76d3bf91"
+      "sha256": "e4fd192bae093dae1661cd2ac975107fa8f08968de867051932b3d7f244a129b"
     },
     {
       "family": "ball_medium",
       "file": "audio/ball_medium.wav",
-      "sha256": "b41d926f24b67d66d6708da5ae0c8ccc2ff6bd7e4d791f8cfd459098cb0b679d"
+      "sha256": "4b7f64d6a8ee3baa50de0d9ee4a081aab3bc268d0b503dcb61a5c5d350f65742"
     },
     {
       "family": "cue_firm",
       "file": "audio/cue_firm.wav",
-      "sha256": "73a5df6bc5fb4973d1fa686574fae389518c8365d69dbdf34b00fb3d43bbbb0c"
+      "sha256": "98d7a2b75c9e27b0b110f484fb354207cf708d95a87b2cf3578ce0fa140efa80"
     },
     {
       "family": "cue_medium",
       "file": "audio/cue_medium.wav",
-      "sha256": "1316c3eac37d194cddac9518e871586e9b677f20c97698a900bfba940d15d0bd"
+      "sha256": "d621568c4ae6762cc1af8960f5d8db2fb256d550e644b30fa1ba25142c82d655"
     },
     {
       "family": "cue_soft",
       "file": "audio/cue_soft.wav",
-      "sha256": "f9fde43f444fbe24d7119c37892881df2e1dbff3f4720d689016d18d1fedea3c"
+      "sha256": "a93196db47dad247003dcaa2aa07043f6ca4bf81f64f1ae03e3627763c93409c"
     },
     {
       "family": "cushion_firm",
       "file": "audio/cushion_firm.wav",
-      "sha256": "eb4d49b6097a8c05b9bb887345f166396367fd6150666dd32e347525fab1ff42"
+      "sha256": "1698272b1271e4add34e88145dce4bb88eec001a920c0bc0c0d36560c86a5f43"
     },
     {
       "family": "cushion_soft",
       "file": "audio/cushion_soft.wav",
-      "sha256": "62ead4cd6e86e4090a6df6dbf2de0824a153bcdc5cbf062cb2e23b0fe87fb9a1"
+      "sha256": "dbd8ebba58bca2b08b90a09350a9e9a97988d0041bfa61b3d516d3bb29ba8091"
     },
     {
       "family": "pocket_jaw",
       "file": "audio/pocket_jaw.wav",
-      "sha256": "662366a83220b800117aedea7aa37ed2baef4eb0e385786f6ad4087120ac6dc6"
+      "sha256": "916b665f4e7248cea8fbcc146c6893290388fadbf3c1ed1832441258755c49f5"
     },
     {
       "family": "pocket_pool",
       "file": "audio/pocket_pool.wav",
-      "sha256": "955f733c4a55aa05ab4917d6aacabaddc8b222f14162d14cf7e2e5025b3d4a6d"
+      "sha256": "d788c8ac521799c39d8ea5a6f8539bcf121a67e7026ec3e4de2c7fc850becba8"
     },
     {
       "family": "pocket_snooker",
       "file": "audio/pocket_snooker.wav",
-      "sha256": "32746d9eb46ffce7073c11394bec920b7b3b2e315a34cbf4537d977c74c90dcf"
+      "sha256": "dd10e3009e5e073ab4042c4f584dbdafc4c280bc559264e46af89b914166aca4"
     },
     {
       "family": "ui_select",
@@ -63,12 +63,12 @@
     {
       "family": "snooker_feather",
       "file": "audio/snooker_feather.wav",
-      "sha256": "c7b2d0c8c3823da0816612970c5d4b7f69e7a9ed0676c2914a1c175968b8bd5b"
+      "sha256": "48add7ebc1ddf46eab6b1d36a3964ad853fcd0741a7af0d5ef97510de6d37b39"
     },
     {
       "family": "snooker_net",
       "file": "audio/snooker_net.wav",
-      "sha256": "1d32d6a204ff2ebc215c24f874330bd57606ae5f9f0e741631c574d4204ec7a6"
+      "sha256": "5c605299fb934366c92e9951193e21ea6a1fc64f1ca7fdb98283ceab0fba06a8"
     },
     {
       "family": "ui_confirm",
@@ -83,12 +83,12 @@
     {
       "family": "cloth_landing",
       "file": "audio/cloth_landing.wav",
-      "sha256": "671b4092f5a91d0dea4d320e0fcba930dc66776d8f4ba044a26f717c7b9a84f3"
+      "sha256": "ad22fe2cc84a237b51520d52001b73f5f578ab4f4e958a85c4aa734230ba915c"
     },
     {
       "family": "rack_cluster",
       "file": "audio/rack_cluster.wav",
-      "sha256": "62b32131ad5a20b7d153850324cd7c8ff9d72ae79ff219fdc389cd1753a0ce18"
+      "sha256": "f55e5134c49d876e437c8b24544ddc8d12b2252eada73efedf15b0627b9f740d"
     },
     {
       "family": "room_tone",
@@ -185,5 +185,9 @@
         "sha256": "87b731b1de722cff8ed46bfd682746e1fa5b3dc4581f8927afc9fb523402c0e4"
       }
     ]
+  },
+  "referee": {
+    "file": "audio/commentary/break_scores.wav",
+    "sha256": "c79ca7ee55a35aa37697995b42c566db586f38e3c9e56a3273f5fe8c89a78861"
   }
 }

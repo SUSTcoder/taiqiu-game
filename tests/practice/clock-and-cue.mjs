@@ -97,6 +97,7 @@ test('future cue is queued before a deadline-crossing task, cancel stops it and 
     state='running'; baseLatency=.005; destination={}
     get currentTime(){return performance.now()/1000}
     createGain(){return {gain:{value:0,setTargetAtTime(){}},connect(){},disconnect(){}}}
+    createBiquadFilter(){return {Q:{value:0},frequency:{setTargetAtTime(){}},connect(){},disconnect(){}}}
     createStereoPanner(){return {pan:{value:0},connect(){},disconnect(){}}}
     createDynamicsCompressor(){return {threshold:{},knee:{},ratio:{},attack:{},release:{},connect(){}}}
     decodeAudioData(){return Promise.resolve({duration:.04})}

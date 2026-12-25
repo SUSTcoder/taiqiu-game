@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { resolve, sep } from 'node:path'
 const soundManifest=JSON.parse(await readFile(new URL('../../packages/audio/manifest.json',import.meta.url),'utf8'))
 const bank=soundManifest.samples
-const soundFiles=[...bank.map(({file,sha256})=>({file,sha256})),...soundManifest.commentary.takes.map(({id,sha256})=>({file:'audio/commentary/'+id+'.wav',sha256}))]
+const soundFiles=[...bank.map(({file,sha256})=>({file,sha256})),soundManifest.referee,...soundManifest.commentary.takes.map(({id,sha256})=>({file:'audio/commentary/'+id+'.wav',sha256}))]
 const base=process.env.ROOKIE_URL || 'http://127.0.0.1:4176/'
 const evidence=process.env.ROOKIE_PRACTICE_EVIDENCE ? resolve(process.env.ROOKIE_PRACTICE_EVIDENCE)+sep : fileURLToPath(new URL('../../docs/evidence/browser/',import.meta.url))
 await mkdir(evidence,{recursive:true})

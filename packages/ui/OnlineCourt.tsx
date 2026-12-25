@@ -29,7 +29,7 @@ import {checkStroke} from '../rules/club'
 import {readControls,rememberControls} from '../domain/control-preferences'
 import {readMatchSetup} from '../domain/match-setup'
 import {cueAppearance} from '../club/appearance'
-import {matchComment,openingComment} from '../audio/commentary'
+import {openingComment} from '../audio/commentary'
 import {addressedColour} from '../practice/nomination'
 import { explainRule } from '../practice/sport-text'
 import { ShotCalls } from './ShotCalls'
@@ -193,7 +193,7 @@ export function OnlineCourt({
       spokenShot.current=lastTrace.shotId
       const wins=displayedWins(m,snap.broadcast)
       const target=snap.matchConfig.targetWins
-      void audio.comment(matchComment(lastTrace.before,m,lastTrace.trace,!!m.winner&&!!wins&&typeof target==='number'&&wins[m.winner]>=target))
+      void audio.announceShot(lastTrace.before,m,lastTrace.trace,!!m.winner&&!!wins&&typeof target==='number'&&wins[m.winner]>=target)
     }
     if(heldAt!==null||inLobby||reviewing||!net.connected||lost){audibleStroke.current='';audio.silenceVoice()}
   },[m,playing,heldAt,reviewing,inLobby,net.connected,lost,snap?.lastShotId,lastTrace,audio])

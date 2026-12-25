@@ -30,9 +30,9 @@ const seed={id:randomUUID(),sport,name,createdAt:Date.now()-1000,before:{balls,d
   completed:false,camera:'overhead',result:'',match:m,declaration:{},layout:'rack',customName:'',zone:null},
   trace:{...reference,frames:reference.frames.map(f=>({...f,data:Array.from(f.data)}))}}
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-webgpu']})
-const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:'reduce',serviceWorkers:'block'})
+const page=await browser.newPage({hasTouch:true,viewport:{width:1440,height:900},reducedMotion:'reduce',serviceWorkers:'block'})
 const btn=n=>page.getByRole('button',{name:n,exact:true})
-const menu=async()=>{await btn('Pause menu').click();await btn('Replay room').click()}
+const menu=async()=>{await btn(/^(Pause menu|暂停菜单)$/).click();await btn('Replay room').click()}
 page.on('pageerror',e=>report.errors.push(e.message))
 page.on('request',r=>{if(r.url().includes('elevenlabs.io'))report.providerRequests++})
 await page.addInitScript(()=>{
@@ -66,8 +66,8 @@ await page.addInitScript(()=>{
 try{
   await page.goto(url);await trainingTable(page);await menu()
   await installArchivedPosition(page,seed)
-  await btn('Close dialog').click();await menu()
-  await page.locator('.archives .setting').filter({hasText:name}).getByRole('button',{name:'Retry',exact:true}).click()
+  await btn(/^(Close dialog|关闭对话框)$/).click();await menu()
+  await page.locator('.archives .setting').filter({hasText:name}).getByRole('button',{name:/^(Retry|重试)$/}).click()
   const canvas=page.locator('.world canvas')
   for(let i=0;i<2;i++){
     if(i){
@@ -83,12 +83,14 @@ try{
       const distance=.53
       await page.mouse.click(720+(white.y+Math.cos(a)*distance+.00001)*450/half,450+(white.x-Math.sin(a)*distance)*450/half)
     }
-    await page.locator('.strike').click()
+    await page.locator('.strike').tap()
     await page.waitForFunction(n=>window.visitAudio.runs.length>n,i)
     const trace=await page.evaluate(n=>window.visitAudio.runs[n],i)
     const after=adjudicateStroke(m,trace)
     const line=i?(baseline?'foul_finish':'won'):'fifty'
+    if(!baseline)await page.waitForFunction(score=>window.visitAudio.captions.some(e=>e.text==='Break '+score),after.breakPoints)
     await page.waitForFunction(line=>window.visitAudio.voices.some(e=>e.line===line),line)
+    if(!baseline)assert.deepEqual(await page.evaluate(()=>window.visitAudio.voices.slice(-2).map(e=>e.line)),[after.breakPoints,line])
     await page.waitForFunction(text=>document.querySelector('.table-caption')?.textContent===text,scripts[line])
     const timing=await page.evaluate(line=>({enqueuedMs:window.visitAudio.voices.find(e=>e.line===line).at-window.visitAudio.started,
       captionAfterStartMs:window.visitAudio.captions.findLast(e=>e.text).at-window.visitAudio.started}),line)
@@ -103,7 +105,7 @@ try{
   }
   await page.waitForFunction(()=>!document.querySelector('.table-caption'))
   const beforeReview=await page.evaluate(()=>window.visitAudio.voices.length)
-  await btn('Replay last shot').click()
+  await btn(/^(Replay last shot|重放上一杆)$/).click()
   await page.waitForFunction(()=>!!document.querySelector('.replay-bar'))
   await page.waitForFunction(()=>!document.querySelector('.replay-bar'))
   assert.equal(await page.evaluate(()=>window.visitAudio.voices.length),beforeReview)
@@ -132,13 +134,13 @@ try{
       match:state,draft:{angle:a,power:p,side:0,top:0},declaration},
       trace:{...t,frames:t.frames.map(f=>({...f,data:Array.from(f.data)}))}}
     await page.goto(url);await trainingTable(page);await menu();await installArchivedPosition(page,fixture)
-    await btn('Close dialog').click();await menu()
-    await page.locator('.archives .setting').filter({hasText:label}).getByRole('button',{name:'Retry',exact:true}).click()
-    await page.locator('.strike').click()
+    await btn(/^(Close dialog|关闭对话框)$/).click();await menu()
+    await page.locator('.archives .setting').filter({hasText:label}).getByRole('button',{name:/^(Retry|重试)$/}).click()
+    await page.locator('.strike').tap()
     await page.waitForFunction(()=>window.visitAudio.runs.length===1)
     const played=await page.evaluate(()=>window.visitAudio.runs[0])
     const outcome=adjudicateStroke(state,played,declaration)
-    const expected=id==='free-ball'?(baseline?'colour':null):id==='early-eight'?'foul_finish':'groups'
+    const expected=id==='free-ball'?(baseline?'colour':1):id==='early-eight'?'foul_finish':'groups'
     if(expected)await page.waitForFunction(line=>window.visitAudio.voices.some(x=>x.line===line),expected)
     else await page.waitForTimeout(1800)
     const heard=await page.evaluate(()=>window.visitAudio.voices.map(e=>e.line))

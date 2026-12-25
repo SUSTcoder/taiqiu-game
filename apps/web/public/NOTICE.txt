@@ -824,4 +824,5 @@ SOFTWARE.
 
 
 
-Original ROOKIE27 gameplay audio by Dijedon Tahiri, produced with ElevenLabs. Includes table and room effects and the Daniel broadcaster calls.
+Original ROOKIE27 audio by Dijedon Tahiri, produced with ElevenLabs. Includes room tone, interface effects and the Daniel broadcaster calls.
+Table impacts, pocket effects and English snooker referee calls generated with OpenAI Sound and edited for this game.

@@ -1,7 +1,10 @@
 import {takeEntryAudio} from './entry'
 import {registerTableOutput} from './display-mix'
 import { roomPath, wetVoice, type ListenFrom } from './room'
-import { commentaryEnabled, commentaryLevel, type CommentaryLine } from './commentary'
+import { commentaryEnabled, commentaryLevel, matchComment, type CommentaryLine } from './commentary'
+import { breakScore, scoreClip } from './break-score'
+import type { Match } from '../rules/model'
+import type { ShotTrace } from '../domain'
 import {readControls,DEFAULT_GAME_VOLUME} from '../domain/control-preferences'
 import {cueCaption,readMix,subscribeMix} from './mix'
 import {RoomTone,type RoomRoute} from './room-tone'
@@ -93,7 +96,7 @@ export class TableAudio {
   private voiceTicket=0;
   private announcer?:AudioBufferSourceNode;
   private speechGain?:GainNode;
-  private clips=new Map<CommentaryLine,AudioBuffer>();
+  private clips=new Map<CommentaryLine|'break_scores',AudioBuffer>();
   private lastSaid=new Map<CommentaryLine,number>();
   private voiceAt=-Infinity;
   silenceVoice(){
@@ -109,30 +112,41 @@ export class TableAudio {
       this.speechGain.gain.setTargetAtTime(commentaryLevel(),ctx.currentTime,.012)
     }
   }
-  async comment(line:CommentaryLine|null,source:'match'|'preview'|'entrance'='match'){
+  announceShot(before:Match,after:Match,trace:ShotTrace,matchWon:boolean){
+    const line=matchComment(before,after,trace,matchWon)
+    const score=breakScore(before,after)
+    return score===null ? this.comment(line) : this.comment(score,'match',line)
+  }
+  async comment(line:CommentaryLine|number|null,source:'match'|'preview'|'entrance'='match',follow:CommentaryLine|null=null){
     const ctx=this.context,now=performance.now()
     if(!line||this.disposed||document.hidden)return
     const heard=!!ctx&&!!this.masterGain&&ctx.state==='running'&&!this.muted&&this.volume>0&&commentaryEnabled()&&commentaryLevel()>0
     if(!heard&&!readMix().subtitles)return
-    const result=['won','rack','match_win','foul_finish','fifty','century'].includes(line)
+    const score=typeof line==='number'
+    const result=score||['won','rack','match_win','foul_finish','fifty','century'].includes(line)
     const ruling=line==='scratch'||line==='foul'
     if(source==='match'&&!result&&(now-this.voiceAt<(ruling?1700:11500)||now-(this.lastSaid.get(line)??-Infinity)<(ruling?10000:76000)))return
     this.silenceVoice()
     const ticket=this.voiceTicket
     const delay=source==='preview'?460:190
-    const note=()=>{if(source!=='preview'){this.voiceAt=now;this.lastSaid.set(line,now)}}
+    const caption=score?'Break '+line:lines[line]
+    const note=()=>{if(!score&&source!=='preview'){this.voiceAt=now;this.lastSaid.set(line,now)}}
     if(!heard||!ctx||!this.masterGain){
-      this.releaseCaption=cueCaption(lines[line],delay,Math.max(1650,lines[line].length*63))
+      const text=follow?caption+' · '+lines[follow]:caption
+      this.releaseCaption=cueCaption(text,delay,Math.max(1650,text.length*63))
       note();return
     }
+    const next=()=>{if(follow&&ticket===this.voiceTicket)void this.comment(follow)}
     try{
-      let clip=this.clips.get(line)
+      const key=score?'break_scores':line
+      let clip=this.clips.get(key)
       if(!clip){
-        const response=await fetch(new URL('audio/commentary/'+line+'.wav',document.baseURI))
-        if(!response.ok)return
-        clip=await ctx.decodeAudioData(await response.arrayBuffer());this.clips.set(line,clip)
+        const response=await fetch(new URL('audio/commentary/'+key+'.wav',document.baseURI))
+        if(!response.ok)return next()
+        clip=await ctx.decodeAudioData(await response.arrayBuffer());this.clips.set(key,clip)
       }
       if(ticket!==this.voiceTicket||this.disposed||document.hidden||this.muted||!commentaryEnabled()||performance.now()-now>1600)return
+      if(score)clip=scoreClip(ctx,clip,line)
       this.speechGain??=ctx.createGain()
       this.speechGain.disconnect()
       this.speechGain.connect(this.masterGain)
@@ -140,14 +154,14 @@ export class TableAudio {
       this.speechGain.gain.setValueAtTime(commentaryLevel(),ctx.currentTime)
       const voice=ctx.createBufferSource();voice.buffer=clip;voice.connect(this.speechGain)
       this.announcer=voice
-      voice.onended=()=>{voice.disconnect();if(this.announcer===voice){this.announcer=undefined;this.mixRoom()}}
+      voice.onended=()=>{voice.disconnect();if(this.announcer===voice){this.announcer=undefined;this.mixRoom();next()}}
       note();this.mixRoom()
-      this.releaseCaption=cueCaption(lines[line],delay,Math.max(1450,clip.duration*1000))
+      this.releaseCaption=cueCaption(caption,delay,Math.max(1450,clip.duration*1000))
       voice.start(ctx.currentTime+delay/1000)
       const mark=source==='preview'?previewMark:commentaryMark
       if(performance.getEntriesByName(mark,'mark').length>=32)performance.clearMarks(mark)
       performance.mark(mark,{detail:{line,source}})
-    }catch{/* The table remains playable if a local audio file is unavailable. */}
+    }catch{next()}
   }
   private readonly visibility = () => {
     if (document.hidden) {this.silenceVoice();this.stop();}
@@ -242,7 +256,8 @@ export class TableAudio {
     // A positive seek/rejoin offset excluded this attack above. Its source is owned by stop().
     const cue = upcoming.findIndex(e => e.kind === 'cue' && e.timeMs === 0);
     if (cue >= 0) {
-      if(!this.announcer)this.voiceTicket++
+      // A new strike cancels any pending follow-up, including after a score call.
+      this.voiceTicket++
       this.sound(upcoming[cue], origin, cue, deadline, listen);
       if(this.announcer && this.speechGain) {
         const at=Math.max(ctx.currentTime,origin),gain=this.speechGain.gain

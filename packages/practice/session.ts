@@ -12,7 +12,7 @@ import { ballOnCloth, powerToSpeed, restorePlacedBalls, type Ball, type Sport } 
 import { PhysicsClient, sampleShot, type ShotTrace } from '../physics'
 import { tableSounds } from '../audio/room'
 import { TableAudio, type MenuSound } from '../audio'
-import { matchComment, openingComment, practiceComment } from '../audio/commentary'
+import { openingComment, practiceComment } from '../audio/commentary'
 import { createTableView } from '../renderer/src'
 import { drills, drillById, evaluate, makeSetup, makeSideBreak, type Zone } from './drills'
 import { cueStroke } from './cue-stroke'
@@ -496,7 +496,7 @@ export class PracticeSession {
       this.applyMatch(match,advanceBroadcast(a.before.match,match,a.before.broadcast,a.before.declaration,'stroke'))
       const wins=displayedWins(match,this.state.broadcast)
       const won=!!match.winner&&!!wins&&wins[match.winner]>=this.targetWins
-      void this.audio.comment(matchComment(a.before.match,match,a.trace,won));return
+      void this.audio.announceShot(a.before.match,match,a.trace,won);return
     }
     void this.audio.comment(practiceComment(a.trace,run?run.scores[run.station]>0:outcome.complete))
     this.onPracticeSettlement?.(a,outcome)
