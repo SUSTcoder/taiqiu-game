@@ -10,6 +10,20 @@ export function objectPath(sport:Sport,balls:readonly Ball[],hit:Contact) {
   return {length:stop.length,pot:stop.kind==='pocket'&&Number.isFinite(stop.length)};
 }
 
+/** The cue ball keeps the tangential component at impact, before cloth friction curves its path. */
+export function cueDeflection(sport:Sport,balls:readonly Ball[],hit:Contact,dx:number,dy:number) {
+  if(!hit.ball)return null;
+  const tangent=hit.nx*dy-hit.ny*dx;
+  // Suppress unstable left/right flips within about one degree of a full hit.
+  if(Math.abs(tangent)<.017)return null;
+  const sign=Math.sign(tangent),tx=-hit.ny*sign,ty=hit.nx*sign;
+  const diameter=2*TABLES[sport].radius;
+  const ghost={id:0,x:hit.ball.x-diameter*hit.nx,y:hit.ball.y-diameter*hit.ny,pocketed:false};
+  const struck=hit.ball.id;
+  const stop=contactFor(sport,balls.filter(b=>b.id!==struck),ghost,tx,ty);
+  return {dx:tx,dy:ty,length:stop.length};
+}
+
 /** First swept-ball contact against physical balls, cushion faces, rounded endpoints and drop chords. */
 export function contactFor(sport:Sport,balls:readonly Ball[],cue:Ball,dx:number,dy:number):Contact {
   const table=TABLES[sport],r=table.radius;

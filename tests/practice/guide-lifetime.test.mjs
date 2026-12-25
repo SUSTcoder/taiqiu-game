@@ -3,7 +3,7 @@ import test from 'node:test'
 import {fileURLToPath} from 'node:url'
 import {build} from 'esbuild'
 import {TABLES,createLayout,guidedAim} from '../../packages/domain/index.ts'
-import {contactFor,objectPath} from '../../packages/renderer/src/sightline.ts'
+import {contactFor,cueDeflection,objectPath} from '../../packages/renderer/src/sightline.ts'
 
 const bundle=await build({stdin:{resolveDir:fileURLToPath(new URL('../../',import.meta.url)),contents:`
   export {NullEngine} from '@babylonjs/core/Engines/nullEngine'
@@ -26,6 +26,53 @@ test('the next frame draws the latest aim and can hide it immediately',()=>{
     aim(0,false);frame()
     assert.equal(marks.isEnabled(),false)
   }finally{guide.dispose();scene.dispose();engine.dispose()}
+})
+
+test('the cue exit stroke switches sides while aiming before a shot is played',()=>{
+  const engine=new NullEngine(),scene=new Scene(engine),guide=buildGuide(scene,()=>{})
+  try{
+    const balls=[{id:0,x:0,y:0,pocketed:false},{id:1,x:0,y:.5,pocketed:false}]
+    const marks=scene.getMeshByName('practice alignment marks')
+    const aim=(angle,enabled=true)=>{
+      guide.update('snooker',balls,{angle,visible:true,longGuide:true,guide:enabled})
+      scene.onBeforeRenderObservable.notifyObservers(scene)
+      if(!marks.isEnabled())return null
+      const colors=marks.getVerticesData('color'),positions=marks.getVerticesData('position')
+      for(let i=0;i<colors.length;i+=16){
+        const p=i/16*12
+        if(colors[i+2]===1&&colors[i]<.5&&positions[p+6]!==positions[p])
+          return positions[p+6]-positions[p]
+      }
+      return null
+    }
+    assert.ok(aim(.045)<0)
+    assert.ok(aim(-.045)>0)
+    assert.equal(aim(0),null)
+    assert.equal(aim(.045,false),null)
+  }finally{guide.dispose();scene.dispose();engine.dispose()}
+})
+
+for(const sport of ['pool','snooker'])test(sport+' cue separation follows either cut and stops at the next contact',()=>{
+  const r=TABLES[sport].radius
+  const cue={id:0,x:0,y:-8*r,pocketed:false}
+  const predict=(ball,...others)=>{
+    const balls=[cue,ball,...others]
+    return cueDeflection(sport,balls,contactFor(sport,balls,cue,0,1),0,1)
+  }
+  const target={id:1,x:0,y:2*r,pocketed:false}
+  assert.equal(predict(target),null)
+  assert.equal(predict({...target,x:.01*r}),null)
+  assert.equal(predict({...target,x:3*r}),null)
+  for(const side of [-1,1]){
+    const cut={...target,x:side*r,y:Math.sqrt(3)*r}
+    const split=predict(cut)
+    assert.ok(side*split.dx<0&&split.dy>0)
+    assert.ok(Math.abs(Math.hypot(split.dx,split.dy)-1)<1e-9)
+    assert.ok(Math.abs(cut.x*split.dx+cut.y*split.dy)<1e-9)
+    const blocker={id:2,x:split.dx*6*r,y:split.dy*6*r,pocketed:false}
+    assert.ok(Math.abs(predict(cut,blocker).length-4*r)<1e-9)
+    assert.equal(predict(cut,{...blocker,pocketed:true}).length,split.length)
+  }
 })
 
 for(const sport of ['pool','snooker'])test(sport+' ghost and path distinguish clear pots, cuts, blockers and rails',()=>{

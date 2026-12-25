@@ -8,7 +8,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
 import { TABLES,type Ball,type Sport,type PracticeZone } from '../../domain';
 import type { AimState } from './pieces';
-import { contactFor, objectPath } from './sightline';
+import { contactFor, cueDeflection, objectPath } from './sightline';
 import { world } from './geometry';
 import { color } from './materials';
 import { ribbons,type XYZ } from './ribbons';
@@ -136,6 +136,14 @@ export function buildGuide(scene:Scene,requestFrame:()=>void){
             ghost.setEnabled(true);rim.setEnabled(true);
           }
           const start=r*1.10;
+          const split=cueDeflection(sport,balls,hit,dx,dy);
+          if(split){
+            const tip=Math.min(split.length,r*(a.longGuide?6:3.25));
+            if(tip>start+.004){
+              const exit=(d:number):XYZ=>[cx+split.dx*d,cy+split.dy*d,z+.00025];
+              segment(exit(start),exit(tip),.0026,[.42,.86,1],.98,.27);
+            }
+          }
           if(end>start+.004){
             const along=(d:number):XYZ=>[b.x+hit.nx*d,b.y+hit.ny*d,z+.00025];
             const middle=start+(end-start)*.71;
