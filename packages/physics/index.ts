@@ -6,8 +6,7 @@ export class PhysicsClient {
   private worker?:Worker;
   private sequence=0;
   private pending?:{resolve:(trace:ShotTrace)=>void; reject:(reason:Error)=>void};
-  simulate(sport:Sport,balls:Ball[],shot:Shot):Promise<ShotTrace> {
-    if(this.pending)return Promise.reject(Error('A shot is already being calculated.'));
+  private getWorker() {
     if(!this.worker) {
       this.worker=new Worker(new URL('./browser-worker.ts',import.meta.url),{type:'module',name:'rookie-billiards'});
       this.worker.onmessage=({data})=>{
@@ -17,8 +16,15 @@ export class PhysicsClient {
       };
       this.worker.onerror=()=>this.dispose(); this.worker.onmessageerror=()=>this.dispose();
     }
-    const id=++this.sequence;
-    return new Promise((resolve,reject)=>{this.pending={resolve,reject};this.worker!.postMessage({id,sport,balls,shot});});
+    return this.worker;
+  }
+  preload() {
+    try { this.getWorker(); } catch { /* Retry on the actual shot if worker startup failed. */ }
+  }
+  simulate(sport:Sport,balls:Ball[],shot:Shot):Promise<ShotTrace> {
+    if(this.pending)return Promise.reject(Error('A shot is already being calculated.'));
+    const worker=this.getWorker(),id=++this.sequence;
+    return new Promise((resolve,reject)=>{worker.postMessage({id,sport,balls,shot});this.pending={resolve,reject};});
   }
   dispose(){this.worker?.terminate();this.worker=undefined;this.pending?.reject(Error('The billiards worker stopped.'));this.pending=undefined;}
 }

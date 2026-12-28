@@ -14,7 +14,8 @@ export function liveFraming(trace:ShotTrace) {
   const contact=trace.events.find(e=>e.type==='ball'&&(e.ball===0||e.other===0))
   const receiver=contact && moving.find(track=>track.id===(contact.ball===0?contact.other:contact.ball))
   const gain=1-Math.exp(-1/(rate*.28))
-  for(let n=1;n<=Math.ceil(trace.duration*rate);n++){
+  function appendPoint(){
+    const n=points.length
     const t=Math.min(trace.duration,n/rate)
     let x=0,y=0,weight=0,fastest=0
     for(const [i,track] of moving.entries()){
@@ -42,8 +43,9 @@ export function liveFraming(trace:ShotTrace) {
     const amount=smooth((time-.22)/.42)*smooth((trace.duration-time)/.46)
     if(!amount)return null
     // Interpolate *behind* the clock. The most recent endpoint never includes a later ball position.
-    const pos=Math.max(0,Math.min(points.length-1,time*rate-1)),i=Math.floor(pos),f=pos-i
-    const a=points[i],b=points[Math.min(points.length-1,i+1)]
+    const pos=Math.max(0,time*rate-1),i=Math.floor(pos),f=pos-i
+    while(points.length<=i+1)appendPoint()
+    const a=points[i],b=points[i+1]
     return {x:(a.x+(b.x-a.x)*f)*amount,y:(a.y+(b.y-a.y)*f)*amount,
       ...(trace.sport==='snooker'?{push:((a.push??0)+((b.push??0)-(a.push??0))*f)*amount}:{})}
   }

@@ -211,7 +211,8 @@ export async function createTableView(canvas:HTMLCanvasElement,options:Options) 
     }
   };
   function invalidate(){if(!frame&&!disposed&&!holding&&!lost&&!document.hidden)frame=requestAnimationFrame(render);}
-  function presentFrame(){cancelAnimationFrame(frame);render();}
+  function cancelPendingFrame(){cancelAnimationFrame(frame);frame=0;}
+  function presentFrame(){cancelPendingFrame();render();}
   const lens=createLens(canvas,cam,setupCamera,presentFrame,cancelIntro);
   function setupCamera(){
     const profile=TABLES[sport], aspect=Math.max(.12,canvas.clientWidth/Math.max(1,canvas.clientHeight));
@@ -463,7 +464,7 @@ export async function createTableView(canvas:HTMLCanvasElement,options:Options) 
   pieces.apply(balls);ballShadows.fit([...pieces.casters(),...cue.restCasters]);guide.setZone(zone);syncAim();resize();setupCamera();
   try{await loadPresentation();}catch(error){destroy();throw error;}
   return {
-    introduce,cancelIntro,presentFrame,isDisposed:()=>disposed,cameraMoving:()=>lens.moving,whenPresented:()=>pending,retryPresentation:()=>loadPresentation(),
+    introduce,cancelIntro,cancelPendingFrame,presentFrame,isDisposed:()=>disposed,cameraMoving:()=>lens.moving,whenPresented:()=>pending,retryPresentation:()=>loadPresentation(),
     followPlay(next:LiveFraming|null){
       if(!following&&!next)return;
       following=next;

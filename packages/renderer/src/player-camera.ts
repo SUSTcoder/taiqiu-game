@@ -101,7 +101,8 @@ export function planPlayerShot(trace:ShotTrace){
   const railSide=(white.x*dy-white.y*dx)>0?-1:1
   let cursor=0,id=0,lastTransfer=-1,clusterHead=0,spread=0
   let handoff:{from:number;to:number;time:number}|null=null
-  for(let i=1;i<=Math.ceil(trace.duration*rate);i++){
+  function appendSample(){
+    const i=samples.length
     const t=Math.min(trace.duration,i*dt)
     while(cursor<events.length&&events[cursor].time<=t){
       const e=events[cursor++]
@@ -154,7 +155,10 @@ export function planPlayerShot(trace:ShotTrace){
   let wideAspect=0,wide:PlayerPose
   function at(seconds:number,aspect:number,launch?:PlayerPose){
     const time=clamp(seconds,0,trace.duration),f=time*rate
-    const i=Math.min(samples.length-1,Math.floor(f)),a=samples[i],b=samples[Math.min(i+1,samples.length-1)]
+    // Extend the fixed-rate path only as far as this frame needs. Keep samples for seeks.
+    const i=Math.floor(f),end=Math.min(i+1,Math.ceil(trace.duration*rate))
+    while(samples.length<=end)appendSample()
+    const a=samples[i],b=samples[end]
     const x=mix(a.x,b.x,f-i),y=mix(a.y,b.y,f-i),open=mix(a.spread,b.spread,f-i)
     const start=launch??atAddress(trace.sport,white,angle,aspect,undefined,false,trace.shot.elevationRadians)
     const portrait=clamp((1.12-aspect)/.68,0,1)

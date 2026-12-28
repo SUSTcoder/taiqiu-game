@@ -65,7 +65,7 @@ export class PracticeSession {
   private stopAddress?:()=>void
   private acting=false
   private audio=new TableAudio()
-  private preparation:{elapsed:number;lastTick:number|null;stage:'draw'|'hold'|'release';drawMs:number;releaseMs:number;distance:number;run:Replay|null}|null=null
+  private preparation:{elapsed:number;lastTick:number;drawMs:number;releaseMs:number;distance:number;speed:number;run:Replay|null}|null=null
   private prepareFrame=0
   private animation=0
   private time=0
@@ -128,6 +128,7 @@ export class PracticeSession {
   get elapsed(){return this.time}
   async mount(canvas:HTMLCanvasElement,backend:'auto'|'webgl2'|'webgpu'='auto',recovering=false,venue=savedVenue()){
     const build=++this.requestBuild
+    this.sim.preload()
     try{
       const initial={balls:this.renderBalls(),aim:{...this.state.draft,power:this.state.draft.power/100,visible:!this.active,guide:this.state.guide},
         camera:this.state.camera,zone:this.zone}
@@ -377,51 +378,52 @@ export class PracticeSession {
     void this.audio.unlock()
     const before={...this.snapshot(),declaration:{...this.declaration}},key=++this.generation,d=before.draft
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-    const distance=stroke?.gap??backswing(d.power)
-    this.preparation={elapsed:0,lastTick:null,stage:'draw',drawMs:reduced||stroke?0:135+75*d.power/100,
-      releaseMs:reduced?0:deliveryMs(distance,powerToSpeed(d.power)),distance,run:null}
+    const distance=stroke?.gap??backswing(d.power),speed=powerToSpeed(d.power)
+    this.preparation={elapsed:0,lastTick:performance.now(),drawMs:reduced||stroke?0:135+75*d.power/100,
+      releaseMs:reduced?0:deliveryMs(distance,speed),distance,speed,run:null}
     this.patch({phase:'preparing',error:''})
-    this.stepPreparation(performance.now())
+    this.queuePreparation()
     try{
-      const trace=await this.sim.simulate(this.state.sport,before.balls,{aimRadians:d.angle,cueSpeedMps:powerToSpeed(d.power),tipSide:d.side,tipTop:d.top,
+      const trace=await this.sim.simulate(this.state.sport,before.balls,{aimRadians:d.angle,cueSpeedMps:speed,tipSide:d.side,tipTop:d.top,
         ...(d.elevation?{capability:'pool-jump-practice-v1',elevationRadians:d.elevation}:{})})
       if(this.disposed||key!==this.generation||!this.preparation)return
       this.preparation.run={id:strokeId(),createdAt:Date.now(),sport:this.state.sport,trace,before,name:this.title}
-      if(!this.prepareFrame)this.stepPreparation(performance.now())
+      this.queuePreparation()
     }catch(e){if(key===this.generation){this.cancelPreparation();this.patch({phase:'ready',error:e instanceof Error?e.message:'The shot could not be simulated.'});this.aimVisual()}}
   }
   private cancelPreparation(){
     cancelAnimationFrame(this.prepareFrame);this.prepareFrame=0;this.preparation=null
   }
+  private queuePreparation(){
+    if(this.prepareFrame||this.state.paused||document.hidden)return
+    // The stroke owns presentation until impact. Don't paint a queued, older aim first.
+    this.view?.cancelPendingFrame()
+    this.prepareFrame=requestAnimationFrame(this.stepPreparation)
+  }
   private stepPreparation=(now:number)=>{
     this.prepareFrame=0
     const prep=this.preparation;if(!prep||this.state.paused||document.hidden)return
-    if(prep.lastTick!==null)prep.elapsed+=Math.max(0,now-prep.lastTick)
-    prep.lastTick=now
-    if(prep.stage==='draw'){
-      const t=prep.drawMs===0?1:Math.min(1,prep.elapsed/prep.drawMs)
+    prep.elapsed+=Math.max(0,now-prep.lastTick)
+    prep.lastTick=Math.max(now,prep.lastTick)
+    // The committed speed is already known. Only contact needs the accepted trace.
+    const release=prep.elapsed-prep.drawMs
+    if(release<0){
+      const t=prep.elapsed/prep.drawMs
       this.aimVisual(.028+(prep.distance-.028)*t*t*(3-2*t))
-      if(t>=1)prep.stage='hold'
+    }else if(release<prep.releaseMs){
+      this.aimVisual(deliveryGap(prep.distance,prep.speed,release))
+    }else{
+      if(!prep.run)return
+      this.active=prep.run;this.preparation=null;this.time=0;this.markFirstMotion=true
+      performance.mark('rookie:impact');this.patch({phase:'playing',rate:1})
+      this.startClock(now);return
     }
-    if(prep.stage==='hold'){
-      if(!prep.run){prep.lastTick=null;return}
-      prep.stage='release';prep.elapsed=0
-    }
-    if(prep.stage==='release'){
-      const t=prep.releaseMs===0?1:Math.min(1,prep.elapsed/prep.releaseMs)
-      this.aimVisual(t===1?0:deliveryGap(prep.distance,prep.run!.trace.shot.cueSpeedMps,prep.elapsed))
-      if(t>=1&&prep.run){
-        this.active=prep.run;this.preparation=null;this.time=0;this.markFirstMotion=true
-        performance.mark('rookie:impact');this.patch({phase:'playing',rate:1})
-        this.startClock();return
-      }
-    }
-    this.prepareFrame=requestAnimationFrame(this.stepPreparation)
+    this.view?.presentFrame()
+    this.queuePreparation()
   }
-  private startClock(){
+  private startClock(origin=performance.now()){
     if(this.waitingForReplay&&this.waitingForReplay===this.active)return
     const a=this.active;if(!a||this.animation)return
-    const origin=performance.now()
     this.since=origin-this.time*1000/this.state.rate
     this.audio.schedule(tableSounds(a.trace),this.time*1000,this.state.rate,0,undefined,this.view?.microphone)
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -510,10 +512,10 @@ export class PracticeSession {
     this.syncRoom()
     if(paused===this.state.paused)return
     if(paused)this.audio.silenceVoice()
-    if(paused&&this.preparation){cancelAnimationFrame(this.prepareFrame);this.prepareFrame=0;this.preparation.lastTick=null}
+    if(paused&&this.preparation){cancelAnimationFrame(this.prepareFrame);this.prepareFrame=0}
     if(paused&&this.animation){this.time=cap((performance.now()-this.since)/1000*this.state.rate,0,this.duration);this.stopPlayback()}
     this.patch({paused})
-    if(!paused&&this.preparation)this.stepPreparation(performance.now())
+    if(!paused&&this.preparation){this.preparation.lastTick=performance.now();this.queuePreparation()}
     if(!paused&&(this.state.phase==='playing'||this.state.phase==='replay'))this.startClock()
   }
   retry(){
